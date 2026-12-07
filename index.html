@@ -427,16 +427,17 @@ summary::-webkit-details-marker{display:none}
     <p>Somebody's day is coming up. You already know whose.</p>
     <div class="cs-panel" id="csSignup">
 <div class="cs-head"><span class="cs-emoji" aria-hidden="true">🎈</span><div><div class="cs-title">Send your free sampler card</div><div class="cs-welcome">One free card, on us — tell us who it's for and when it should land.</div></div></div>
-<form class="cs-form" id="csForm" data-post="https://docs.google.com/forms/d/e/1FAIpQLScvNvCfcxn_io-w_yxpP8P0mgrwRiaEIBO1pDKRF0usYNoY0Q/formResponse">
-<label class="cs-field"><span>What&#x27;s the occasion? *</span><select id="csF0" data-entry="2134168754" required><option value="">Choose…</option><option value="Birthday">Birthday</option><option value="Thank You">Thank You</option><option value="Congratulations">Congratulations</option><option value="Just Because">Just Because</option><option value="Get Well">Get Well</option><option value="Holiday">Holiday</option></select></label>
-<label class="cs-field"><span>Who is it for? (their first name) *</span><input id="csF1" type="text" data-entry="1182527148" autocomplete="off" required></label>
-<label class="cs-field"><span>Your name (who it&#x27;s from) *</span><input id="csF2" type="text" data-entry="1851757122" autocomplete="off" required></label>
-<label class="cs-field"><span>One personal detail to include (a hobby, a joke you share, something they love)</span><textarea id="csF3" data-entry="1879231888" rows="3"></textarea><button type="button" class="cs-mic" data-target="csF3">🎤 Speak it instead</button></label>
-<label class="cs-field"><span>Their email (where the card is delivered) *</span><input id="csF4" type="email" data-entry="423489712" autocomplete="email" required></label>
-<label class="cs-field"><span>What day should it arrive? *</span><input id="csF5" type="date" data-entry="717623500" data-kind="date" required></label>
-<label class="cs-field"><span>Your email (so we can confirm) *</span><input id="csF6" type="email" data-entry="583960313" autocomplete="email" required></label>
+<form class="cs-form" id="csForm" data-endpoint="https://api.web3forms.com/submit">
+<label class="cs-field"><span>What&#x27;s the occasion? *</span><select id="csF0" required><option value="">Choose…</option><option value="Birthday">Birthday</option><option value="Thank You">Thank You</option><option value="Congratulations">Congratulations</option><option value="Just Because">Just Because</option><option value="Get Well">Get Well</option><option value="Holiday">Holiday</option></select></label>
+<label class="cs-field"><span>Who is it for? (their first name) *</span><input id="csF1" type="text" autocomplete="off" required></label>
+<label class="cs-field"><span>Your name (who it&#x27;s from) *</span><input id="csF2" type="text" autocomplete="off" required></label>
+<label class="cs-field"><span>One personal detail to include (a hobby, a joke you share, something they love)</span><textarea id="csF3" rows="3"></textarea><button type="button" class="cs-mic" data-target="csF3">🎤 Speak it instead</button></label>
+<label class="cs-field"><span>Their email (where the card is delivered) *</span><input id="csF4" type="email" autocomplete="email" required></label>
+<label class="cs-field"><span>What day should it arrive? *</span><input id="csF5" type="date" required></label>
+<label class="cs-field"><span>Your email (so we can confirm) *</span><input id="csF6" type="email" autocomplete="email" required></label>
 <button type="submit" class="btn cs-go">Send my free card 🎈</button>
-<div class="cs-fine">Free to join · No card required · <a href="https://docs.google.com/forms/d/e/1FAIpQLScvNvCfcxn_io-w_yxpP8P0mgrwRiaEIBO1pDKRF0usYNoY0Q/viewform" target="_blank" rel="noopener">Prefer the standard form?</a></div>
+<div class="cs-fine">Free to join · No card required</div>
+<div class="cs-fine" id="csError" role="alert" style="display:none;color:#c0392b;font-weight:700">That didn&#x27;t go through — please check your connection and tap Send again. Nothing was sent.</div>
 </form>
 <div class="cs-done" id="csDone" style="display:none"><b>Your card is in the works! 🎈</b>We'll make it and email it for the day you picked.</div>
 </div>
@@ -648,13 +649,18 @@ document.getElementById('lcAcGo').addEventListener('click',function(){
 (function(){
 var f=document.getElementById('csForm');if(!f)return;
 f.addEventListener('submit',function(ev){ev.preventDefault();
-var btn=f.querySelector('.cs-go');btn.disabled=true;btn.textContent='Sending…';
-var p=new URLSearchParams();
-f.querySelectorAll('[data-entry]').forEach(function(el){var e=el.getAttribute('data-entry');
-if(el.getAttribute('data-kind')==='date'){if(!el.value)return;var d=el.value.split('-');p.set('entry.'+e+'_year',d[0]);p.set('entry.'+e+'_month',String(parseInt(d[1],10)));p.set('entry.'+e+'_day',String(parseInt(d[2],10)));}
-else if(el.value){p.set('entry.'+e,el.value);}});
+var btn=f.querySelector('.cs-go');if(btn.disabled)return;btn.disabled=true;var old=btn.textContent;btn.textContent='Sending…';
+var err=document.getElementById('csError');if(err)err.style.display='none';
+var data={'access_key':'a66aa899-1839-4a55-a0b3-36215be0954a','subject':'New CardCameo card request','from_name':'CardCameo website','botcheck':false};
+var map={csF0:'Occasion',csF1:'Recipient first name',csF2:'Sender name',csF3:'Personal detail',csF4:'Recipient email',csF5:'Delivery date',csF6:'Sender email'};
+Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el&&el.value)data[map[id]]=el.value;});
+if(data['Sender email'])data['replyto']=data['Sender email'];
 function done(){f.style.display='none';var s=document.getElementById('csDone');if(s){s.style.display='block';s.scrollIntoView({block:'center',behavior:'smooth'});}}
-fetch(f.getAttribute('data-post'),{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p.toString()}).then(done).catch(done);});
+function fail(){btn.disabled=false;btn.textContent=old;if(err)err.style.display='block';}
+fetch(f.getAttribute('data-endpoint'),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)})
+.then(function(r){return r.json().catch(function(){return null;});})
+.then(function(j){if(j&&(j.success===true||j.success==='true')){done();}else{fail();}})
+.catch(fail);});
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 document.querySelectorAll('.cs-mic').forEach(function(b){if(!SR){b.style.display='none';return;}
 b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-target'));if(!t)return;var r=new SR();r.lang='en-US';r.onresult=function(e){t.value=(t.value?t.value+' ':'')+e.results[0][0].transcript;};r.start();});});
